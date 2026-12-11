@@ -78,11 +78,8 @@ JAVA_HOME = os.getenv(
     "JAVA_HOME", "/Library/Java/JavaVirtualMachines/jdk1.8.0_131.jdk/Contents/Home"
 )
 HADOOP_URL = os.getenv("HADOOP_URL", "http://spark-service:9000")
-ES_HADOOP_VERSION = os.getenv("ES_HADOOP_VERSION", "")
-OPENSEARCH_HADOOP_VERSION = os.getenv("OPENSEARCH_HADOOP_VERSION", "1.0.1")
-ES_HADOOP_HOME_BIN = "{}/elasticsearch-hadoop-{}".format(
-    os.getenv("ES_HADOOP_HOME", ""), os.getenv("ES_HADOOP_VERSION", "")
-)
+# Path to the elasticsearch-spark connector jar. The Docker image sets it.
+ES_SPARK_JAR = os.getenv("ES_SPARK_JAR", "")
 HADOOP_HOST = os.getenv("HADOOP_HOST", "spark-service")
 # Searches same folders as load_json above
 
@@ -99,13 +96,11 @@ PROJECT_TO_RESOURCE_PATH = get_resource_paths_from_yaml(USERYAML_FILE)
 
 SPARK_MASTER = os.getenv("SPARK_MASTER", "local[1]")  # 'spark-service'
 SPARK_EXECUTOR_MEMORY = os.getenv("SPARK_EXECUTOR_MEMORY", "2g")
-SPARK_DRIVER_MEMORY = os.getenv("SPARK_DRIVER_MEMORY", "512m")
+SPARK_DRIVER_MEMORY = os.getenv("SPARK_DRIVER_MEMORY", "1g")
 APP_NAME = "Gen3 ETL"
 
-os.environ[
-    "PYSPARK_SUBMIT_ARGS"
-] = "--jars {}/dist/elasticsearch-spark-20_2.11-{}.jar pyspark-shell".format(
-    ES_HADOOP_HOME_BIN, ES_HADOOP_VERSION
+os.environ["PYSPARK_SUBMIT_ARGS"] = (
+    "--jars {} pyspark-shell".format(ES_SPARK_JAR) if ES_SPARK_JAR else "pyspark-shell"
 )
 os.environ["HADOOP_CLIENT_OPTS"] = os.getenv("HADOOP_CLIENT_OPTS", "")
 
