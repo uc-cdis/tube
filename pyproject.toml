@@ -20,21 +20,19 @@ gen3datamodel = "3.2.3"
 hdfs = "2.7.0"
 opensearch-py = ">=2.0.0,<3"
 psycopg2-binary = ">=2.8.2,<2.9.0"
-psqlgraph = "3.0.1"
-pyspark = "3.3.0"
+pyspark = ">=3.5.10,<3.6"
 urllib3 = ">=2.6.0,<3"
 requests = ">=2.32.4,<3"
 setuptools = "65.3.0"
-six = "1.16.0"
-Werkzeug = "3.0.6"
 pyyaml = "^6.0.2"
 py4j = ">=0.10.9.5"
 
-[tool.poetry.dev-dependencies]
+[tool.poetry.group.dev.dependencies]
+mock=">=4.0"
 pytest=">=6.0"
 pytest-cov="3.0.0"
-mock="4.0.3"
 pyspark-stubs="*"
+deptry = "0.23.1"
 
 [build-system]
 requires = ["setuptools=65.3.0","poetry>=1.1.0"]

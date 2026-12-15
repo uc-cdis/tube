@@ -41,26 +41,23 @@ USER root
 COPY --from=base /venv /venv
 COPY --from=base /${appname} /${appname}
 
-ENV SQOOP_VERSION="1.4.7" \
-    HADOOP_VERSION="3.3.2" \
-    ES_HADOOP_VERSION="8.3.3" \
-    OPENSEARCH_HADOOP_VERSION="1.0.1" \
-    MAVEN_ES_URL="https://search.maven.org/remotecontent?filepath=org/elasticsearch" \
-    MAVEN_OPENSEARCH_URL="https://search.maven.org/remotecontent?filepath=org/opensearch" \
-    ES_SPARK_30_2_12="elasticsearch-spark-30_2.12" \
-    ES_SPARK_20_2_11="elasticsearch-spark-20_2.11"
+# The elasticsearch-spark connector. The checksum is the Maven published
+# SHA-256 for this version, update all three together.
+ARG ES_SPARK_ARTIFACT="elasticsearch-spark-30_2.12"
+ARG ES_SPARK_VERSION="9.6.0"
+# pragma: allowlist nextline secret
+ARG ES_SPARK_SHA256="e3967b0a13d090aaa7ae2294b57aa20b18696d671f13876e9413406ea4e41aa4"
 
-ENV MAVEN_ES_SPARK_VERSION="${MAVEN_ES_URL}/${ES_SPARK_30_2_12}/${ES_HADOOP_VERSION}/${ES_SPARK_30_2_12}-${ES_HADOOP_VERSION}"
+ENV SQOOP_VERSION="1.4.7" \
+    HADOOP_VERSION="3.3.2"
 
 ENV SQOOP_INSTALLATION_URL="http://archive.apache.org/dist/sqoop/${SQOOP_VERSION}/sqoop-${SQOOP_VERSION}.bin__hadoop-2.6.0.tar.gz" \
     HADOOP_INSTALLATION_URL="http://archive.apache.org/dist/hadoop/common/hadoop-${HADOOP_VERSION}/hadoop-${HADOOP_VERSION}.tar.gz" \
-    ES_HADOOP_INSTALLATION_URL="https://artifacts.elastic.co/downloads/elasticsearch-hadoop/elasticsearch-hadoop-${ES_HADOOP_VERSION}.zip" \
     SQOOP_HOME="/sqoop" \
     HADOOP_HOME="/hadoop" \
-    ES_HADOOP_HOME="/es-hadoop" \
+    ES_SPARK_JAR="/es-spark/${ES_SPARK_ARTIFACT}-${ES_SPARK_VERSION}.jar" \
     JAVA_HOME="/usr"
-ENV ES_HADOOP_HOME_VERSION="${ES_HADOOP_HOME}/elasticsearch-hadoop-${ES_HADOOP_VERSION}" \
-    HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop \
+ENV HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop \
     HADOOP_MAPRED_HOME=$HADOOP_HOME \
     HADOOP_COMMON_HOME=$HADOOP_HOME \
     HADOOP_HDFS_HOME=$HADOOP_HOME \
@@ -76,7 +73,7 @@ ENV ES_HADOOP_HOME_VERSION="${ES_HADOOP_HOME}/elasticsearch-hadoop-${ES_HADOOP_V
 
 RUN dnf -y update \
     && dnf -y install \
-    java-11-amazon-corretto \
+    java-17-amazon-corretto \
     postgresql15 \
     tar \
     unzip \
@@ -102,14 +99,10 @@ RUN wget --quiet --no-verbose ${HADOOP_INSTALLATION_URL} \
     && rm hadoop-${HADOOP_VERSION}.tar.gz \
     && rm -rf $HADOOP_HOME/share/doc
 
-RUN wget --quiet --no-verbose ${ES_HADOOP_INSTALLATION_URL} \
-    && mkdir -p $ES_HADOOP_HOME \
-    && unzip elasticsearch-hadoop-${ES_HADOOP_VERSION}.zip -d ${ES_HADOOP_HOME} \
-    && rm elasticsearch-hadoop-${ES_HADOOP_VERSION}.zip
-
-RUN wget --quiet --no-verbose ${MAVEN_ES_SPARK_VERSION}.jar -O ${ES_HADOOP_HOME_VERSION}/dist/${ES_SPARK_20_2_11}-${ES_HADOOP_VERSION}.jar \
-    && wget --quiet --no-verbose ${MAVEN_ES_SPARK_VERSION}-javadoc.jar -O ${ES_HADOOP_HOME_VERSION}/dist/${ES_SPARK_20_2_11}-${ES_HADOOP_VERSION}-javadoc.jar \
-    && wget --quiet --no-verbose ${MAVEN_ES_SPARK_VERSION}-sources.jar -O ${ES_HADOOP_HOME_VERSION}/dist/${ES_SPARK_20_2_11}-${ES_HADOOP_VERSION}-sources.jar
+RUN mkdir -p "$(dirname "${ES_SPARK_JAR}")" \
+    && wget --quiet --no-verbose -O "${ES_SPARK_JAR}" \
+       "https://repo1.maven.org/maven2/org/elasticsearch/${ES_SPARK_ARTIFACT}/${ES_SPARK_VERSION}/${ES_SPARK_ARTIFACT}-${ES_SPARK_VERSION}.jar" \
+    && echo "${ES_SPARK_SHA256}  ${ES_SPARK_JAR}" | sha256sum -c -
 
 RUN mkdir -p $ACCUMULO_HOME $HIVE_HOME $HBASE_HOME $HCAT_HOME $ZOOKEEPER_HOME && \
     chown -R gen3:gen3 $HADOOP_HOME && \
